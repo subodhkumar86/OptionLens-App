@@ -36,30 +36,44 @@ interface Props {
 }
 
 const PRESETS = {
-  longStraddle: { name: 'Long Straddle', legs: (atm: number) => [
-    { side: 'BUY' as const, optionType: 'CE' as const, strike: atm, lots: 1, premium: 0 },
-    { side: 'BUY' as const, optionType: 'PE' as const, strike: atm, lots: 1, premium: 0 },
-  ]},
-  bullCallSpread: { name: 'Bull Call Spread', legs: (atm: number) => [
-    { side: 'BUY' as const, optionType: 'CE' as const, strike: atm, lots: 1, premium: 0 },
-    { side: 'SELL' as const, optionType: 'CE' as const, strike: atm + 500, lots: 1, premium: 0 },
-  ]},
-  ironCondor: { name: 'Iron Condor', legs: (atm: number) => [
-    { side: 'BUY' as const, optionType: 'PE' as const, strike: atm - 1000, lots: 1, premium: 0 },
-    { side: 'SELL' as const, optionType: 'PE' as const, strike: atm - 500, lots: 1, premium: 0 },
-    { side: 'SELL' as const, optionType: 'CE' as const, strike: atm + 500, lots: 1, premium: 0 },
-    { side: 'BUY' as const, optionType: 'CE' as const, strike: atm + 1000, lots: 1, premium: 0 },
-  ]},
+  longStraddle: {
+    name: 'Long Straddle',
+    legs: (atm: number) => [
+      { side: 'BUY' as const, optionType: 'CE' as const, strike: atm, lots: 1, premium: 0 },
+      { side: 'BUY' as const, optionType: 'PE' as const, strike: atm, lots: 1, premium: 0 },
+    ],
+  },
+  bullCallSpread: {
+    name: 'Bull Call Spread',
+    legs: (atm: number) => [
+      { side: 'BUY' as const, optionType: 'CE' as const, strike: atm, lots: 1, premium: 0 },
+      { side: 'SELL' as const, optionType: 'CE' as const, strike: atm + 500, lots: 1, premium: 0 },
+    ],
+  },
+  ironCondor: {
+    name: 'Iron Condor',
+    legs: (atm: number) => [
+      { side: 'BUY' as const, optionType: 'PE' as const, strike: atm - 1000, lots: 1, premium: 0 },
+      { side: 'SELL' as const, optionType: 'PE' as const, strike: atm - 500, lots: 1, premium: 0 },
+      { side: 'SELL' as const, optionType: 'CE' as const, strike: atm + 500, lots: 1, premium: 0 },
+      { side: 'BUY' as const, optionType: 'CE' as const, strike: atm + 1000, lots: 1, premium: 0 },
+    ],
+  },
 };
 
 export default function StrategyBuilder({ chain, onSave, saving }: Props) {
   const strikes = [...new Set(chain.rows.map((r) => r.strike))].sort((a, b) => a - b);
-  const atm = strikes.reduce((prev, curr) => Math.abs(curr - chain.spot) < Math.abs(prev - chain.spot) ? curr : prev, strikes[0]);
+  const atm = strikes.reduce(
+    (prev, curr) => (Math.abs(curr - chain.spot) < Math.abs(prev - chain.spot) ? curr : prev),
+    strikes[0],
+  );
 
+  const initialRow = chain.rows.find((r) => r.strike === atm && r.type === 'CE');
   const [name, setName] = useState('');
-  const [legs, setLegs] = useState<Leg[]>([{ side: 'BUY', optionType: 'CE', strike: atm, lots: 1, premium: 0 }]);
+  const [legs, setLegs] = useState<Leg[]>([
+    { side: 'BUY', optionType: 'CE', strike: atm, lots: 1, premium: initialRow?.ltp ?? 0 },
+  ]);
 
-  // Auto-fill premium from chain
   const fillPremium = (legIndex: number, newLeg: Leg) => {
     const row = chain.rows.find((r) => r.strike === newLeg.strike && r.type === newLeg.optionType);
     if (row) newLeg.premium = row.ltp;
@@ -82,114 +96,174 @@ export default function StrategyBuilder({ chain, onSave, saving }: Props) {
     const preset = PRESETS[key];
     setName(preset.name);
     const presetLegs = preset.legs(atm).map((l) => {
-      const nearest = strikes.reduce((prev, curr) => Math.abs(curr - l.strike) < Math.abs(prev - l.strike) ? curr : prev, strikes[0]);
+      const nearest = strikes.reduce(
+        (prev, curr) => (Math.abs(curr - l.strike) < Math.abs(prev - l.strike) ? curr : prev),
+        strikes[0],
+      );
       const row = chain.rows.find((r) => r.strike === nearest && r.type === l.optionType);
       return { ...l, strike: nearest, premium: row?.ltp ?? 0 };
     });
     setLegs(presetLegs);
   };
 
-  const netPremium = legs.reduce((sum, l) => sum + (l.side === 'BUY' ? -1 : 1) * l.premium * l.lots, 0);
+  const netPremium = legs.reduce(
+    (sum, l) => sum + (l.side === 'BUY' ? -1 : 1) * l.premium * l.lots,
+    0,
+  );
 
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-      <h3 className="text-xl font-semibold text-white mb-4">🛠 Strategy Builder</h3>
+    <div className="bg-gray-900/80 border border-gray-800 rounded-2xl p-6 shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h3 className="text-lg font-bold text-white">Strategy Builder</h3>
+          <p className="text-xs text-gray-400">Combine 1–4 legs or pick a preset below</p>
+        </div>
 
-      {/* Presets */}
-      <div className="flex gap-2 mb-6">
-        <span className="text-sm text-gray-400 py-1">Presets:</span>
-        {Object.entries(PRESETS).map(([key, p]) => (
-          <button
-            key={key}
-            onClick={() => applyPreset(key as keyof typeof PRESETS)}
-            className="px-3 py-1 text-sm bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-gray-300 transition-colors"
-          >
-            {p.name}
-          </button>
-        ))}
+        {/* Presets */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs uppercase tracking-wider text-gray-500 mr-1">Presets:</span>
+          {Object.entries(PRESETS).map(([key, p]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => applyPreset(key as keyof typeof PRESETS)}
+              className="px-3 py-1.5 text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-blue-500/50 rounded-lg text-gray-200 transition-colors"
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Strategy name */}
-      <div className="mb-4">
+      <div className="mb-5">
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Strategy name (e.g. My Bull Call Spread)"
-          className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+          placeholder="Strategy name (e.g. NIFTY Bull Call Spread)"
+          className="w-full px-4 py-3 bg-gray-950/70 border border-gray-800 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
         />
       </div>
 
       {/* Legs */}
-      <div className="space-y-3 mb-4">
+      <div className="space-y-3 mb-6">
         {legs.map((leg, i) => (
-          <div key={i} className="flex gap-3 items-center bg-gray-800 rounded-lg p-3">
-            <select
-              value={leg.side}
-              onChange={(e) => fillPremium(i, { ...leg, side: e.target.value as 'BUY' | 'SELL' })}
-              className={`px-3 py-2 rounded-lg border-0 font-medium ${leg.side === 'BUY' ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}`}
-            >
-              <option value="BUY">BUY</option>
-              <option value="SELL">SELL</option>
-            </select>
+          <div
+            key={i}
+            className="flex flex-wrap sm:flex-nowrap gap-3 items-center bg-gray-950/60 border border-gray-800/80 rounded-xl p-3"
+          >
+            {/* Side toggle */}
+            <div className="flex rounded-lg overflow-hidden border border-gray-800">
+              {(['BUY', 'SELL'] as const).map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  onClick={() => fillPremium(i, { ...leg, side })}
+                  className={`px-3 py-1.5 text-xs font-bold transition-colors ${
+                    leg.side === side
+                      ? side === 'BUY'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-rose-600 text-white'
+                      : 'bg-gray-900 text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {side}
+                </button>
+              ))}
+            </div>
 
-            <select
-              value={leg.optionType}
-              onChange={(e) => fillPremium(i, { ...leg, optionType: e.target.value as 'CE' | 'PE' })}
-              className="px-3 py-2 bg-gray-700 rounded-lg text-white"
-            >
-              <option value="CE">CE (Call)</option>
-              <option value="PE">PE (Put)</option>
-            </select>
+            {/* CE/PE toggle */}
+            <div className="flex rounded-lg overflow-hidden border border-gray-800">
+              {(['CE', 'PE'] as const).map((optionType) => (
+                <button
+                  key={optionType}
+                  type="button"
+                  onClick={() => fillPremium(i, { ...leg, optionType })}
+                  className={`px-3 py-1.5 text-xs font-bold transition-colors ${
+                    leg.optionType === optionType
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-900 text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {optionType}
+                </button>
+              ))}
+            </div>
 
             <select
               value={leg.strike}
               onChange={(e) => fillPremium(i, { ...leg, strike: parseFloat(e.target.value) })}
-              className="px-3 py-2 bg-gray-700 rounded-lg text-white flex-1"
+              className="px-3 py-2 bg-gray-900 border border-gray-800 rounded-lg text-sm text-white flex-1 min-w-[120px] focus:outline-none focus:ring-2 focus:ring-blue-500/50"
             >
               {strikes.map((s) => (
-                <option key={s} value={s}>{s}{s === atm ? ' (ATM)' : ''}</option>
+                <option key={s} value={s}>
+                  {s}{s === atm ? ' (ATM)' : ''}
+                </option>
               ))}
             </select>
 
-            <input
-              type="number"
-              value={leg.lots}
-              onChange={(e) => { const updated = [...legs]; updated[i] = { ...leg, lots: Math.max(1, parseInt(e.target.value) || 1) }; setLegs(updated); }}
-              min={1}
-              max={100}
-              className="w-20 px-3 py-2 bg-gray-700 rounded-lg text-white text-center"
-              title="Lots"
-            />
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-gray-500">Lots</span>
+              <input
+                type="number"
+                value={leg.lots}
+                onChange={(e) => {
+                  const updated = [...legs];
+                  updated[i] = { ...leg, lots: Math.max(1, parseInt(e.target.value) || 1) };
+                  setLegs(updated);
+                }}
+                min={1}
+                max={100}
+                className="w-16 px-2.5 py-2 bg-gray-900 border border-gray-800 rounded-lg text-sm text-white text-center"
+              />
+            </div>
 
-            <div className="text-sm text-gray-400 w-24 text-right">₹{leg.premium.toFixed(2)}</div>
+            <div className="text-sm font-mono text-gray-300 w-24 text-right">
+              ₹{leg.premium.toFixed(2)}
+            </div>
 
             {legs.length > 1 && (
-              <button onClick={() => removeLeg(i)} className="text-red-400 hover:text-red-300 px-2">✕</button>
+              <button
+                type="button"
+                onClick={() => removeLeg(i)}
+                className="text-gray-500 hover:text-rose-400 px-2 py-1 transition-colors"
+                title="Remove leg"
+              >
+                ✕
+              </button>
             )}
           </div>
         ))}
       </div>
 
-      {/* Add leg + summary */}
-      <div className="flex items-center justify-between">
-        <div className="flex gap-3 items-center">
+      {/* Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-800">
+        <div className="flex gap-4 items-center">
           {legs.length < 4 && (
-            <button onClick={addLeg} className="px-4 py-2 text-sm bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-gray-300">
-              + Add Leg
+            <button
+              type="button"
+              onClick={addLeg}
+              className="px-4 py-2 text-xs font-medium bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg text-gray-200 transition-colors"
+            >
+              + Add Leg ({legs.length}/4)
             </button>
           )}
-          <span className={`text-sm font-medium ${netPremium >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-            Net: {netPremium >= 0 ? 'Credit' : 'Debit'} ₹{Math.abs(netPremium * chain.lotSize).toFixed(2)}
-          </span>
+          <div className="text-sm">
+            <span className="text-gray-400 mr-1.5">Net Premium:</span>
+            <span className={`font-bold ${netPremium >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {netPremium >= 0 ? 'Credit' : 'Debit'} ₹{Math.abs(netPremium * chain.lotSize).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </span>
+          </div>
         </div>
 
         <button
+          type="button"
           onClick={() => onSave(name || 'Unnamed Strategy', legs)}
           disabled={saving || legs.length === 0}
-          className="px-6 py-2.5 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-800 text-white font-semibold rounded-lg transition-colors"
+          className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-purple-600/20"
         >
-          {saving ? 'Saving...' : 'Analyze Strategy'}
+          {saving ? 'Computing...' : 'Analyse Strategy →'}
         </button>
       </div>
     </div>

@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { uploadChain, getToken } from '@/lib/api';
-import { useEffect } from 'react';
 
 export default function UploadPage() {
   const router = useRouter();
@@ -54,37 +53,57 @@ export default function UploadPage() {
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100">
-      <header className="border-b border-gray-800 bg-gray-900/80 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center gap-4">
-          <Link href="/dashboard" className="text-gray-400 hover:text-white">← Back</Link>
-          <h1 className="text-xl font-bold">Upload Option Chain</h1>
+      <header className="border-b border-gray-800/80 bg-gray-950/80 backdrop-blur-md sticky top-0 z-10">
+        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link href="/dashboard" className="text-sm text-gray-400 hover:text-white transition-colors">
+              ← Dashboard
+            </Link>
+            <h1 className="text-lg font-bold text-white">Upload Option Chain</h1>
+          </div>
+          <span className="text-xs text-gray-500">CSV Snapshot</span>
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-6 py-8">
+      <main className="max-w-2xl mx-auto px-6 py-10">
         {error && (
-          <div className="bg-red-900/50 border border-red-700 text-red-300 px-4 py-3 rounded-lg mb-6">{error}</div>
+          <div className="bg-red-950/60 border border-red-800 text-red-300 text-sm px-4 py-3 rounded-xl mb-6">
+            {error}
+          </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6 bg-gray-900 border border-gray-800 rounded-xl p-6">
+        <form onSubmit={handleSubmit} className="space-y-6 bg-gray-900/80 border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-xl">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">CSV File</label>
-            <input
-              type="file"
-              accept=".csv"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="w-full text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-medium file:cursor-pointer hover:file:bg-blue-700"
-            />
-            <p className="text-xs text-gray-500 mt-1">Columns: symbol, expiry, strike, type, ltp, bid, ask, oi</p>
+            <label className="block text-xs font-medium uppercase tracking-wider text-gray-400 mb-2">
+              Option Chain CSV
+            </label>
+            <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-700 hover:border-blue-500/70 rounded-xl cursor-pointer bg-gray-950/50 transition-colors">
+              <div className="text-center px-4">
+                <p className="text-sm font-medium text-gray-200">
+                  {file ? file.name : 'Click to choose a .csv file'}
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  {file
+                    ? `${(file.size / 1024).toFixed(1)} KB`
+                    : 'Required columns: symbol, expiry, strike, type, ltp, bid, ask, oi'}
+                </p>
+              </div>
+              <input
+                type="file"
+                accept=".csv"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="hidden"
+              />
+            </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Symbol</label>
+              <label className="block text-xs font-medium uppercase tracking-wider text-gray-400 mb-1.5">Symbol</label>
               <select
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 bg-gray-950/70 border border-gray-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
               >
                 <option>NIFTY</option>
                 <option>BANKNIFTY</option>
@@ -92,71 +111,74 @@ export default function UploadPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Expiry Date</label>
+              <label className="block text-xs font-medium uppercase tracking-wider text-gray-400 mb-1.5">Expiry Date</label>
               <input
                 type="date"
                 value={expiry}
                 onChange={(e) => setExpiry(e.target.value)}
                 required
-                className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 bg-gray-950/70 border border-gray-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Spot Price</label>
+              <label className="block text-xs font-medium uppercase tracking-wider text-gray-400 mb-1.5">Spot Price (₹)</label>
               <input
                 type="number"
                 value={spot}
                 onChange={(e) => setSpot(e.target.value)}
                 required
                 step="0.05"
-                className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 bg-gray-950/70 border border-gray-800 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
                 placeholder="e.g. 24000"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Lot Size</label>
+              <label className="block text-xs font-medium uppercase tracking-wider text-gray-400 mb-1.5">Lot Size</label>
               <input
                 type="number"
                 value={lotSize}
                 onChange={(e) => setLotSize(e.target.value)}
                 required
-                className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 bg-gray-950/70 border border-gray-800 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
                 placeholder="e.g. 50"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Snapshot Time</label>
+            <label className="block text-xs font-medium uppercase tracking-wider text-gray-400 mb-1.5">Snapshot Time</label>
             <input
               type="datetime-local"
               value={snapshotTime}
               onChange={(e) => setSnapshotTime(e.target.value)}
               required
-              className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-3 bg-gray-950/70 border border-gray-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-blue-500/60"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 text-white font-semibold rounded-lg transition-colors"
+            className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50 text-white font-semibold rounded-xl transition-all shadow-lg shadow-blue-600/20"
           >
-            {loading ? 'Uploading...' : 'Upload Chain'}
+            {loading ? 'Validating & Uploading...' : 'Upload & Solve IVs'}
           </button>
         </form>
 
         {validationErrors.length > 0 && (
-          <div className="mt-6 bg-yellow-900/30 border border-yellow-700 rounded-lg p-4">
-            <h3 className="text-yellow-400 font-medium mb-2">⚠ Validation Warnings</h3>
-            <ul className="text-sm text-yellow-300 space-y-1">
+          <div className="mt-6 bg-amber-950/40 border border-amber-800/70 rounded-2xl p-5">
+            <h3 className="text-amber-400 text-sm font-semibold mb-3">Row Validation Errors</h3>
+            <div className="space-y-1.5 max-h-60 overflow-y-auto text-xs text-amber-200/90">
               {validationErrors.map((e, i) => (
-                <li key={i}>Row {e.row}: {e.reason}</li>
+                <div key={i} className="flex gap-3 py-1 border-b border-amber-900/40 last:border-0">
+                  <span className="font-mono text-amber-400 shrink-0">Row {e.row}</span>
+                  <span>{e.reason}</span>
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         )}
       </main>

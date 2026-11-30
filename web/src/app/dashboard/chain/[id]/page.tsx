@@ -58,72 +58,97 @@ export default function ChainPage() {
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-950"><div className="animate-pulse text-gray-400 text-xl">Loading chain...</div></div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-950">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+          <div className="text-gray-400 text-sm">Loading option chain...</div>
+        </div>
+      </div>
+    );
   }
 
   if (!chain) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-950"><div className="text-red-400">Chain not found</div></div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-950">
+        <div className="text-red-400">Chain not found</div>
+      </div>
+    );
   }
 
-  // Separate calls and puts, sort by strike
   const calls = chain.rows.filter((r) => r.type === 'CE').sort((a, b) => a.strike - b.strike);
   const puts = chain.rows.filter((r) => r.type === 'PE').sort((a, b) => a.strike - b.strike);
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100">
-      <header className="border-b border-gray-800 bg-gray-900/80 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center gap-4">
-          <Link href="/dashboard" className="text-gray-400 hover:text-white">← Dashboard</Link>
-          <h1 className="text-xl font-bold">{chain.symbol} Chain — Expiry {chain.expiry}</h1>
+      <header className="border-b border-gray-800/80 bg-gray-950/80 backdrop-blur-md sticky top-0 z-20">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link href="/dashboard" className="text-sm text-gray-400 hover:text-white transition-colors">
+              ← Dashboard
+            </Link>
+            <div className="flex items-center gap-2.5">
+              <span className="px-2.5 py-0.5 rounded-md bg-blue-500/15 text-blue-400 text-xs font-bold">
+                {chain.symbol}
+              </span>
+              <h1 className="text-lg font-bold text-white">Expiry {chain.expiry}</h1>
+            </div>
+          </div>
+          <span className="text-xs text-gray-500">{chain.rows.length} contracts</span>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
+      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
         {error && (
-          <div className="bg-red-900/50 border border-red-700 text-red-300 px-4 py-3 rounded-lg mb-6">{error}</div>
+          <div className="bg-red-950/60 border border-red-800 text-red-300 text-sm px-4 py-3 rounded-xl">
+            {error}
+          </div>
         )}
 
         {/* Chain info */}
-        <div className="grid grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: 'Spot', value: `₹${chain.spot.toLocaleString()}` },
-            { label: 'Lot Size', value: chain.lotSize },
-            { label: 'Expiry', value: chain.expiry },
-            { label: 'Snapshot', value: new Date(chain.snapshotTime).toLocaleString() },
+            { label: 'Spot Price', value: `₹${chain.spot.toLocaleString()}`, accent: 'text-blue-400' },
+            { label: 'Lot Size', value: chain.lotSize, accent: 'text-white' },
+            { label: 'Expiry Date', value: chain.expiry, accent: 'text-white' },
+            { label: 'Snapshot Time', value: new Date(chain.snapshotTime).toLocaleString(), accent: 'text-gray-200 text-sm' },
           ].map((item) => (
-            <div key={item.label} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
-              <div className="text-xs text-gray-500 uppercase">{item.label}</div>
-              <div className="text-lg font-semibold text-white">{item.value}</div>
+            <div key={item.label} className="bg-gray-900/70 border border-gray-800 rounded-2xl p-4">
+              <div className="text-xs font-medium uppercase tracking-wider text-gray-500">{item.label}</div>
+              <div className={`text-lg font-bold mt-1 ${item.accent}`}>{item.value}</div>
             </div>
           ))}
         </div>
 
-        {/* Option Chain Table */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        {/* Option Chain Tables */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Calls */}
-          <div>
-            <h3 className="text-lg font-medium text-green-400 mb-3">📈 Calls (CE)</h3>
-            <div className="overflow-auto max-h-96 rounded-lg border border-gray-800">
+          <div className="bg-gray-900/60 border border-gray-800 rounded-2xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-gray-800 flex items-center justify-between bg-gray-900/90">
+              <h3 className="text-sm font-semibold text-emerald-400 uppercase tracking-wider">Calls (CE)</h3>
+              <span className="text-xs text-gray-500">ITM shaded green</span>
+            </div>
+            <div className="overflow-auto max-h-96">
               <table className="w-full text-sm">
-                <thead className="bg-gray-800 sticky top-0">
+                <thead className="bg-gray-900/95 sticky top-0 border-b border-gray-800">
                   <tr>
-                    <th className="px-3 py-2 text-left text-gray-400">Strike</th>
-                    <th className="px-3 py-2 text-right text-gray-400">LTP</th>
-                    <th className="px-3 py-2 text-right text-gray-400">Bid</th>
-                    <th className="px-3 py-2 text-right text-gray-400">Ask</th>
-                    <th className="px-3 py-2 text-right text-gray-400">OI</th>
-                    <th className="px-3 py-2 text-right text-gray-400">IV%</th>
+                    <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-400">Strike</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">LTP</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">Bid</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">Ask</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">OI</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">IV%</th>
                   </tr>
                 </thead>
                 <tbody>
                   {calls.map((r, i) => (
-                    <tr key={i} className={`border-t border-gray-800 ${r.strike <= chain.spot ? 'bg-green-900/10' : ''}`}>
-                      <td className="px-3 py-2 font-medium">{r.strike}</td>
-                      <td className="px-3 py-2 text-right">₹{r.ltp.toFixed(2)}</td>
+                    <tr key={i} className={`border-t border-gray-800/60 hover:bg-gray-800/40 ${r.strike <= chain.spot ? 'bg-emerald-500/5' : ''}`}>
+                      <td className="px-3 py-2 font-semibold text-white">{r.strike}</td>
+                      <td className="px-3 py-2 text-right font-medium text-emerald-300">₹{r.ltp.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right text-gray-400">{r.bid.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right text-gray-400">{r.ask.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right text-gray-400">{r.oi.toLocaleString()}</td>
-                      <td className="px-3 py-2 text-right">{r.iv ? (r.iv * 100).toFixed(1) + '%' : '—'}</td>
+                      <td className="px-3 py-2 text-right text-gray-300">{r.iv ? (r.iv * 100).toFixed(1) + '%' : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -132,29 +157,32 @@ export default function ChainPage() {
           </div>
 
           {/* Puts */}
-          <div>
-            <h3 className="text-lg font-medium text-red-400 mb-3">📉 Puts (PE)</h3>
-            <div className="overflow-auto max-h-96 rounded-lg border border-gray-800">
+          <div className="bg-gray-900/60 border border-gray-800 rounded-2xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-gray-800 flex items-center justify-between bg-gray-900/90">
+              <h3 className="text-sm font-semibold text-rose-400 uppercase tracking-wider">Puts (PE)</h3>
+              <span className="text-xs text-gray-500">ITM shaded red</span>
+            </div>
+            <div className="overflow-auto max-h-96">
               <table className="w-full text-sm">
-                <thead className="bg-gray-800 sticky top-0">
+                <thead className="bg-gray-900/95 sticky top-0 border-b border-gray-800">
                   <tr>
-                    <th className="px-3 py-2 text-left text-gray-400">Strike</th>
-                    <th className="px-3 py-2 text-right text-gray-400">LTP</th>
-                    <th className="px-3 py-2 text-right text-gray-400">Bid</th>
-                    <th className="px-3 py-2 text-right text-gray-400">Ask</th>
-                    <th className="px-3 py-2 text-right text-gray-400">OI</th>
-                    <th className="px-3 py-2 text-right text-gray-400">IV%</th>
+                    <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-400">Strike</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">LTP</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">Bid</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">Ask</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">OI</th>
+                    <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-400">IV%</th>
                   </tr>
                 </thead>
                 <tbody>
                   {puts.map((r, i) => (
-                    <tr key={i} className={`border-t border-gray-800 ${r.strike >= chain.spot ? 'bg-red-900/10' : ''}`}>
-                      <td className="px-3 py-2 font-medium">{r.strike}</td>
-                      <td className="px-3 py-2 text-right">₹{r.ltp.toFixed(2)}</td>
+                    <tr key={i} className={`border-t border-gray-800/60 hover:bg-gray-800/40 ${r.strike >= chain.spot ? 'bg-rose-500/5' : ''}`}>
+                      <td className="px-3 py-2 font-semibold text-white">{r.strike}</td>
+                      <td className="px-3 py-2 text-right font-medium text-rose-300">₹{r.ltp.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right text-gray-400">{r.bid.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right text-gray-400">{r.ask.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right text-gray-400">{r.oi.toLocaleString()}</td>
-                      <td className="px-3 py-2 text-right">{r.iv ? (r.iv * 100).toFixed(1) + '%' : '—'}</td>
+                      <td className="px-3 py-2 text-right text-gray-300">{r.iv ? (r.iv * 100).toFixed(1) + '%' : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
