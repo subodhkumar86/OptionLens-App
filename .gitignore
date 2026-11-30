@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+dist/
+.next/
+
+# Environment
+.env
+.env.local
+.env.production
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+*.tsbuildinfo
+coverage/
+
+# Prisma
+api/prisma/migrations/
+
+# Local Windows helper scripts & installers
+*.bat
+*.cmd
+*.ps1
+PostgreSQL
+query

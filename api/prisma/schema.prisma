@@ -1,0 +1,41 @@
+// Prisma schema for OptionLens (MongoDB)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+model User {
+  id           String     @id @map("_id") @default(cuid())
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  strategies   Strategy[]
+}
+
+model Strategy {
+  id        String   @id @map("_id") @default(cuid())
+  name      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chainId   String   // MongoDB ObjectId as string
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  legs      Leg[]
+}
+
+model Leg {
+  id         String   @id @map("_id") @default(cuid())
+  strategyId String
+  strategy   Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  side       String   // 'BUY' | 'SELL'
+  optionType String   // 'CE' | 'PE'
+  strike     Float
+  lots       Int
+  premium    Float    // LTP at time of strategy creation
+  createdAt  DateTime @default(now())
+}
