@@ -43,8 +43,10 @@ export default function UploadPage() {
       }
       router.push(`/dashboard/chain/${result.id}`);
     } catch (err: unknown) {
-      const data = (err as { response?: { data?: { message?: string; errors?: Array<{ row: number; reason: string }> } } })?.response?.data;
-      setError(typeof data?.message === 'string' ? data.message : JSON.stringify(data?.message || 'Upload failed'));
+      const data = (err as { response?: { data?: { message?: string | { message?: string }; errors?: Array<{ row: number; reason: string }> } } })?.response?.data;
+      const rawMsg = data?.message;
+      const cleanMsg = typeof rawMsg === 'string' ? rawMsg : rawMsg?.message || 'Upload failed';
+      setError(cleanMsg);
       if (data?.errors) setValidationErrors(data.errors);
     } finally {
       setLoading(false);
@@ -66,6 +68,25 @@ export default function UploadPage() {
       </header>
 
       <main className="max-w-2xl mx-auto px-6 py-10">
+        <div className="flex items-center justify-between mb-6 bg-blue-950/30 border border-blue-800/40 rounded-xl px-4 py-3">
+          <div className="text-xs text-blue-200/90">
+            Testing with <span className="font-mono font-semibold">sample_chain.csv</span>? Expiry must be after Snapshot Time.
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSymbol('NIFTY');
+              setExpiry('2027-01-29');
+              setSpot('24000');
+              setLotSize('50');
+              setSnapshotTime('2026-12-30T10:00');
+              setError('');
+            }}
+            className="shrink-0 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors"
+          >
+            Fill Sample Values
+          </button>
+        </div>
         {error && (
           <div className="bg-red-950/60 border border-red-800 text-red-300 text-sm px-4 py-3 rounded-xl mb-6">
             {error}
