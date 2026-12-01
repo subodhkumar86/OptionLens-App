@@ -30,7 +30,7 @@ services:
       mongo:
         condition: service_healthy
     command: >
-      sh -c "npx prisma db push && node dist/main"
+      sh -c "npx prisma db push && node dist/src/main"
 
   web:
     build:
