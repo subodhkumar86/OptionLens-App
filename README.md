@@ -44,10 +44,9 @@ OptionLens/
 
 | Layer        | Technology                              |
 |--------------|-----------------------------------------|
-| Frontend     | Next.js 14 (App Router), Tailwind CSS, Recharts |
+| Frontend     | Next.js 16 (App Router), Tailwind CSS, Recharts |
 | Backend      | NestJS, TypeScript (strict)             |
-| PostgreSQL   | Users, strategies, legs (via Prisma)    |
-| MongoDB      | Option chain snapshots (via Mongoose)   |
+| Database     | MongoDB (Prisma for Users/Strategies/Legs + Mongoose for Chain & Result Snapshots) |
 | AI           | OpenAI API (GPT-4o-mini) + mock fallback|
 | Auth         | JWT + bcrypt                            |
 | Testing      | Jest                                    |
@@ -69,15 +68,15 @@ The app will be available at:
 
 ### Without Docker (local dev)
 
-You'll need PostgreSQL and MongoDB running locally.
+You'll need MongoDB (local or MongoDB Atlas) running.
 
 ```bash
 # API
 cd api
 cp .env.example .env
-# Edit .env: set DATABASE_URL and MONGODB_URI to your local instances
+# Edit .env: set MONGODB_URI to your local or Atlas instance
 npm install
-npx prisma migrate dev --name init
+npx prisma db push
 npm run start:dev
 
 # Web (in another terminal)
@@ -169,7 +168,7 @@ Tests cover:
 - **Engine as a pure module**: `pricing.engine.ts` has zero imports from NestJS, Prisma, or Mongoose. It can be tested, reused, or extracted without touching infrastructure.
 - **Tailwind CSS**: Chosen for rapid styling with consistent design tokens, no CSS-in-JS overhead.
 - **Recharts**: Lightweight, React-native charting. Renders payoff curves with minimal config.
-- **Prisma for SQL, Mongoose for Mongo**: Prisma provides type-safe relational queries; Mongoose handles schema-less chain snapshots naturally.
+- **Prisma + Mongoose on MongoDB**: Prisma provides type-safe queries for users, strategies, and legs; Mongoose handles option chain snapshots and computed result snapshots. (Scope note: unified on MongoDB for single-database deployment; switching `schema.prisma` back to `postgresql` is a 1-line change.)
 - **Config-driven risk-free rate**: Via `RISK_FREE_RATE` env var, default 6.5%.
 
 ## 📄 License
