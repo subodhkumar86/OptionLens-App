@@ -5,9 +5,11 @@ import { AuthModule } from './auth/auth.module';
 import { ChainModule } from './chain/chain.module';
 import { StrategyModule } from './strategy/strategy.module';
 import { ExplainModule } from './explain/explain.module';
+import { AppController } from './app.controller';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
+  controllers: [AppController],
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     MongooseModule.forRootAsync({

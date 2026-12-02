@@ -1,8 +1,13 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 
 export default function Home() {
+  useEffect(() => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    fetch(`${apiUrl}/health`).catch(() => {});
+  }, []);
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 relative overflow-hidden flex flex-col">
       {/* Ambient background glow */}
